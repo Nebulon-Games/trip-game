@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trip Game</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#1a1a2e;--bg2:#16213e;--accent:#e94560;--gold:#f5a623;
+  --teal:#0fbcf9;--green:#0be881;--text:#e0e0e0;--muted:#8892a4;
+  --card:#1e2a45;--border:#2a3a5e;
+}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;overflow-x:hidden}
+h1,h2,h3{font-family:'Playfair Display',serif}
+
+/* ── SCREENS ── */
+.screen{display:none;min-height:100vh;flex-direction:column;align-items:center;justify-content:center;padding:20px}
+.screen.active{display:flex}
+
+/* ── TITLE ── */
+#title-screen{background:radial-gradient(ellipse at 50% 30%,#1e2a45 0%,var(--bg) 70%)}
+.title-globe{font-size:80px;animation:spin 20s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.title-h1{font-size:clamp(2.5rem,6vw,4.5rem);background:linear-gradient(135deg,#f5a623,#e94560);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin:16px 0 8px}
+.title-sub{color:var(--muted);font-size:1.1rem;margin-bottom:40px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:14px 32px;border:none;border-radius:50px;font-size:1rem;font-weight:600;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif}
+.btn-primary{background:linear-gradient(135deg,var(--accent),#c0392b);color:#fff;box-shadow:0 4px 24px rgba(233,69,96,.35)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(233,69,96,.5)}
+.btn-secondary{background:var(--card);color:var(--text);border:1px solid var(--border)}
+.btn-secondary:hover{background:var(--border)}
+.btn-gold{background:linear-gradient(135deg,var(--gold),#e67e22);color:#fff}
+.btn-gold:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(245,166,35,.4)}
+
+/* ── CHALLENGE SELECT ── */
+#challenge-screen{background:var(--bg);padding:40px 20px}
+.challenge-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px;max-width:1100px;width:100%;margin-top:30px}
+.challenge-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;cursor:pointer;transition:all .25s;position:relative;overflow:hidden}
+.challenge-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,transparent 60%,rgba(255,255,255,.03));pointer-events:none}
+.challenge-card:hover{transform:translateY(-4px);border-color:var(--accent);box-shadow:0 12px 40px rgba(233,69,96,.2)}
+.ch-emoji{font-size:2.5rem;margin-bottom:12px}
+.ch-title{font-size:1.1rem;font-weight:700;margin-bottom:6px;font-family:'Playfair Display',serif}
+.ch-route{color:var(--teal);font-size:.85rem;margin-bottom:10px}
+.ch-desc{color:var(--muted);font-size:.85rem;line-height:1.5}
+.ch-badges{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.badge{padding:3px 10px;border-radius:20px;font-size:.72rem;font-weight:600;text-transform:uppercase}
+.badge-time{background:rgba(15,188,249,.15);color:var(--teal)}
+.badge-cost{background:rgba(245,166,35,.15);color:var(--gold)}
+.badge-carbon{background:rgba(11,232,129,.15);color:var(--green)}
+.badge-dist{background:rgba(233,69,96,.15);color:var(--accent)}
+
+/* ── STORY ── */
+#story-screen{max-width:700px;text-align:center}
+.story-emoji{font-size:4rem;margin-bottom:16px;animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+.story-title{font-size:2rem;margin-bottom:12px}
+.story-text{color:var(--muted);line-height:1.7;font-size:1.05rem;margin-bottom:12px}
+.story-route{color:var(--teal);font-size:1.1rem;font-weight:600;margin-bottom:30px}
+.story-weights{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:30px}
+.weight-pill{padding:6px 16px;border-radius:20px;font-size:.82rem;font-weight:600}
+
+/* ── ROUTE SELECT ── */
+#route-screen{width:100%;max-width:1000px;padding:40px 20px}
+.route-header{text-align:center;margin-bottom:30px}
+.route-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.route-card{background:var(--card);border:2px solid var(--border);border-radius:14px;padding:20px;cursor:pointer;transition:all .25s}
+.route-card:hover{border-color:var(--teal);transform:translateY(-3px);box-shadow:0 10px 30px rgba(15,188,249,.2)}
+.route-card.selected{border-color:var(--gold);box-shadow:0 0 24px rgba(245,166,35,.35)}
+.rc-name{font-weight:700;font-size:1rem;margin-bottom:8px}
+.rc-legs{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+.rc-leg{display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--muted)}
+.rc-stats{border-top:1px solid var(--border);padding-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.rc-stat{text-align:center}
+.rc-stat-val{font-size:1rem;font-weight:700;color:var(--teal)}
+.rc-stat-lbl{font-size:.7rem;color:var(--muted)}
+.rc-cost{color:var(--gold)}
+.rc-time{color:var(--accent)}
+
+/* ── GAME SCREEN ── */
+#game-screen{width:100%;padding:0;display:flex;flex-direction:column;align-items:center}
+.game-header{width:100%;max-width:1200px;display:flex;align-items:center;justify-content:space-between;padding:16px 20px}
+.game-title{font-size:1rem;color:var(--muted)}
+.map-container{position:relative;width:100%;max-width:1200px;aspect-ratio:2/1;background:#0d1b3e;border-radius:16px;overflow:hidden;border:1px solid var(--border)}
+#world-map{width:100%;height:100%}
+.vehicle-icon{position:absolute;font-size:1.5rem;pointer-events:none;transform:translate(-50%,-50%);transition:none;z-index:10;filter:drop-shadow(0 0 6px rgba(255,255,255,.7))}
+.city-label{position:absolute;pointer-events:none;transform:translate(-50%,-120%);background:rgba(26,26,46,.85);border:1px solid var(--teal);border-radius:6px;padding:2px 8px;font-size:.72rem;color:var(--teal);white-space:nowrap;z-index:11;opacity:0;transition:opacity .4s}
+.city-label.visible{opacity:1}
+.metrics-panel{width:100%;max-width:1200px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:16px 20px}
+.metric{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;text-align:center}
+.metric-val{font-size:1.4rem;font-weight:700;font-family:'Playfair Display',serif}
+.metric-lbl{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.leg-info{width:100%;max-width:1200px;padding:0 20px;text-align:center;min-height:40px}
+.leg-text{color:var(--text);font-size:.9rem;animation:fadeIn .5s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* ── SCORE ── */
+#score-screen{max-width:600px;text-align:center}
+.score-big{font-size:4rem;font-weight:700;font-family:'Playfair Display',serif;background:linear-gradient(135deg,var(--gold),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin:16px 0}
+.score-grade{font-size:2rem;margin-bottom:20px}
+.score-breakdown{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:24px;margin:20px 0;text-align:left}
+.score-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)}
+.score-row:last-child{border-bottom:none}
+.score-bar-wrap{flex:1;margin:0 12px;height:6px;background:var(--border);border-radius:3px}
+.score-bar{height:100%;border-radius:3px;transition:width 1s ease}
+.score-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+
+/* MAP DOTS */
+.city-dot{cursor:default}
+
+/* ── RESPONSIVE ── */
+@media(max-width:600px){
+  .metrics-panel{grid-template-columns:repeat(2,1fr)}
+  .route-cards{grid-template-columns:1fr}
+  .challenge-grid{grid-template-columns:1fr}
+  .map-container{aspect-ratio:3/2}
+}
+
+/* PROGRESS BAR */
+.progress-bar{height:3px;background:linear-gradient(90deg,var(--teal),var(--accent));position:fixed;top:0;left:0;z-index:100;transition:width .3s}
+
+/* NAV */
+.nav-back{position:fixed;top:16px;left:16px;z-index:50;opacity:.7;cursor:pointer;background:var(--card);border:1px solid var(--border);border-radius:50px;padding:6px 14px;font-size:.82rem;transition:opacity .2s}
+.nav-back:hover{opacity:1}
+</style>
+</head>
+<body>
+
+<!-- TITLE SCREEN -->
+<div id="title-screen" class="screen active">
+  <div class="title-globe">🌍</div>
+  <h1 class="title-h1">Trip Game</h1>
+  <p class="title-sub">Navigate the world. Every route tells a story.</p>
+  <button class="btn btn-primary" onclick="showChallengeSelect()">▶ Start Playing</button>
+</div>
+
+<!-- CHALLENGE SELECT -->
+<div id="challenge-screen" class="screen">
+  <h2 style="font-size:1.8rem">Choose Your Challenge</h2>
+  <p style="color:var(--muted);margin-top:6px">Five missions. One planet. How will you travel?</p>
+  <div class="challenge-grid" id="challenge-grid"></div>
+</div>
+
+<!-- STORY SCREEN -->
+<div id="story-screen" class="screen">
+  <div class="story-emoji" id="story-emoji"></div>
+  <h2 class="story-title" id="story-title"></h2>
+  <p class="story-text" id="story-text"></p>
+  <p class="story-route" id="story-route"></p>
+  <div class="story-weights" id="story-weights"></div>
+  <button class="btn btn-primary" onclick="showRouteSelect()">See Routes →</button>
+</div>
+
+<!-- ROUTE SELECT -->
+<div id="route-screen" class="screen">
+  <div class="route-header">
+    <h2 id="route-title" style="font-size:1.5rem"></h2>
+    <p style="color:var(--muted);margin-top:6px">Pick your route wisely — each has trade-offs</p>
+  </div>
+  <div class="route-cards" id="route-cards"></div>
+  <div style="text-align:center;margin-top:24px">
+    <button class="btn btn-gold" id="go-btn" onclick="startTrip()" disabled>🚀 Go!</button>
+  </div>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="game-screen" class="screen">
+  <div class="game-header">
+    <div class="game-title" id="game-challenge-title"></div>
+    <div id="leg-badge" style="background:var(--card);padding:4px 14px;border-radius:20px;font-size:.8rem;border:1px solid var(--border)"></div>
+  </div>
+  <div class="map-container" id="map-container">
+    <svg id="world-map" viewBox="0 0 1000 500" xmlns="http://www.w3.org/2000/svg">
+      <!-- Ocean gradient background -->
+      <defs>
+        <radialGradient id="oceanGrad" cx="50%" cy="50%">
+          <stop offset="0%" stop-color="#0d2142"/>
+          <stop offset="100%" stop-color="#060d1f"/>
+        </radialGradient>
+        <filter id="glow">
+          <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+          <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="softglow">
+          <feGaussianBlur stdDeviation="6" result="coloredBlur"/>
+          <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <linearGradient id="northAm" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#c8956c"/>
+          <stop offset="100%" stop-color="#a87050"/>
+        </linearGradient>
+        <linearGradient id="southAm" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#b5845a"/>
+          <stop offset="100%" stop-color="#8a6040"/>
+        </linearGradient>
+        <linearGradient id="europeGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#d4a574"/>
+          <stop offset="100%" stop-color="#b8845a"/>
+        </linearGradient>
+        <linearGradient id="africaGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#c8845a"/>
+          <stop offset="100%" stop-color="#a06840"/>
+        </linearGradient>
+        <linearGradient id="asiaGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#c09060"/>
+          <stop offset="100%" stop-color="#9a7248"/>
+        </linearGradient>
+        <linearGradient id="ausGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#c8a070"/>
+          <stop offset="100%" stop-color="#a87c50"/>
+        </linearGradient>
+      </defs>
+      <rect width="1000" height="500" fill="url(#oceanGrad)"/>
+      <!-- Grid lines -->
+      <g stroke="#1a3060" stroke-width=".5" opacity=".4">
+        <line x1="0" y1="125" x2="1000" y2="125"/>
+        <line x1="0" y1="250" x2="1000" y2="250"/>
+        <line x1="0" y1="375" x2="1000" y2="375"/>
+        <line x1="250" y1="0" x2="250" y2="500"/>
+        <line x1="500" y1="0" x2="500" y2="500"/>
+        <line x1="750" y1="0" x2="750" y2="500"/>
+      </g>
+
+      <!-- NORTH AMERICA -->
+      <path d="M 128 42 C 140 38 160 36 175 40 C 185 38 195 42 200 50
+               C 215 48 225 52 230 60 C 235 55 245 58 248 68
+               C 255 65 262 70 260 80 C 265 82 268 90 265 98
+               C 270 100 272 108 268 118 C 272 122 270 132 265 138
+               C 262 145 258 150 252 155 C 245 162 238 165 232 170
+               C 225 178 215 183 208 192 C 202 200 196 205 192 215
+               C 188 220 180 225 175 232 C 170 238 165 244 162 250
+               C 155 255 148 260 142 268 C 136 262 130 255 125 248
+               C 118 240 112 232 108 225 C 102 218 98 210 95 202
+               C 90 195 88 185 88 178 C 85 170 85 160 87 152
+               C 82 148 78 140 80 132 C 75 128 72 118 75 110
+               C 70 105 68 95 72 88 C 68 82 68 72 72 65
+               C 76 58 82 52 90 48 C 98 44 112 42 128 42 Z"
+            fill="url(#northAm)" stroke="#8a6040" stroke-width=".8" opacity=".9"/>
+      <!-- Alaska bump -->
+      <path d="M 72 65 C 65 60 55 58 48 62 C 42 66 38 74 42 82 C 46 90 56 94 65 90 C 70 86 74 78 72 65 Z"
+            fill="url(#northAm)" stroke="#8a6040" stroke-width=".8" opacity=".9"/>
+      <!-- Florida -->
+      <path d="M 175 232 C 178 240 176 250 172 256 C 168 262 162 265 158 260 C 155 254 158 244 162 238 C 166 232 172 228 175 232 Z"
+            fill="url(#northAm)" stroke="#8a6040" stroke-width=".6" opacity=".9"/>
+      <!-- Greenland -->
+      <path d="M 225 15 C 238 10 252 12 260 20 C 268 28 268 40 260 46 C 252 52 238 52 228 46 C 218 40 215 28 225 15 Z"
+            fill="#b8d8c8" stroke="#90b0a0" stroke-width=".8" opacity=".8"/>
+
+      <!-- CENTRAL AMERICA -->
+      <path d="M 162 268 C 165 272 162 280 158 286 C 154 292 148 298 145 305 C 148 308 148 315 145 320 C 142 325 136 328 132 325 C 128 320 128 312 132 306 C 130 300 132 292 136 286 C 140 280 142 272 145 268 C 150 264 158 264 162 268 Z"
+            fill="url(#northAm)" stroke="#8a6040" stroke-width=".6" opacity=".9"/>
+
+      <!-- SOUTH AMERICA -->
+      <path d="M 210 290 C 220 282 232 280 242 285 C 252 290 258 300 260 312
+               C 265 320 268 330 268 342 C 272 352 272 365 268 376
+               C 264 388 258 398 250 406 C 242 414 232 420 222 422
+               C 212 424 200 422 192 416 C 182 410 175 400 170 390
+               C 165 380 162 368 162 356 C 160 344 162 330 165 318
+               C 168 306 175 295 185 288 C 195 282 202 288 210 290 Z"
+            fill="url(#southAm)" stroke="#7a5030" stroke-width=".8" opacity=".9"/>
+
+      <!-- EUROPE -->
+      <path d="M 450 42 C 458 38 468 38 475 44 C 480 48 482 55 480 62
+               C 485 60 492 62 494 68 C 496 74 492 82 488 86
+               C 492 88 496 94 494 100 C 492 106 485 110 480 112
+               C 482 118 480 126 475 130 C 470 134 462 134 456 130
+               C 450 126 448 118 450 112 C 445 108 440 100 442 94
+               C 438 90 436 82 440 76 C 438 70 438 60 442 54 C 445 48 448 44 450 42 Z"
+            fill="url(#europeGrad)" stroke="#9a7050" stroke-width=".8" opacity=".9"/>
+      <!-- Iberian -->
+      <path d="M 440 110 C 435 115 430 122 428 130 C 426 138 428 148 434 152 C 440 156 448 152 452 146 C 456 140 456 130 452 124 C 448 118 444 112 440 110 Z"
+            fill="url(#europeGrad)" stroke="#9a7050" stroke-width=".6" opacity=".9"/>
+      <!-- Scandinavia -->
+      <path d="M 478 18 C 485 14 494 14 500 20 C 506 26 506 36 502 44 C 498 50 492 54 486 52 C 480 50 476 44 476 36 C 474 30 476 22 478 18 Z"
+            fill="url(#europeGrad)" stroke="#9a7050" stroke-width=".6" opacity=".9"/>
+      <!-- Italy -->
+      <path d="M 470 130 C 473 136 472 145 470 152 C 467 160 462 168 458 174 C 455 180 452 186 454 192 C 456 196 460 196 462 192 C 464 188 464 180 466 174 C 469 168 472 162 474 158 C 477 152 478 144 476 138 C 474 132 471 128 470 130 Z"
+            fill="url(#europeGrad)" stroke="#9a7050" stroke-width=".5" opacity=".9"/>
+      <!-- British Isles rough -->
+      <path d="M 428 62 C 420 60 414 64 412 72 C 410 80 414 88 420 90 C 426 92 432 88 434 80 C 436 72 434 64 428 62 Z"
+            fill="url(#europeGrad)" stroke="#9a7050" stroke-width=".6" opacity=".9"/>
+
+      <!-- AFRICA -->
+      <path d="M 458 155 C 468 148 482 146 492 152 C 502 158 508 170 510 182
+               C 515 192 516 205 515 218 C 518 230 518 245 515 258
+               C 512 272 506 284 498 295 C 492 305 484 314 476 322
+               C 468 330 459 336 450 340 C 440 344 430 344 421 340
+               C 412 336 404 328 398 320 C 392 312 387 302 384 292
+               C 380 280 378 268 378 256 C 376 243 378 228 380 215
+               C 382 202 386 190 392 180 C 398 170 406 162 415 158
+               C 424 154 440 152 450 154 C 454 155 456 155 458 155 Z"
+            fill="url(#africaGrad)" stroke="#805030" stroke-width=".8" opacity=".9"/>
+      <!-- Madagascar -->
+      <path d="M 528 270 C 532 265 538 265 542 270 C 546 276 546 285 542 292 C 538 299 532 302 528 298 C 524 293 524 284 528 270 Z"
+            fill="url(#africaGrad)" stroke="#805030" stroke-width=".5" opacity=".9"/>
+
+      <!-- ASIA -->
+      <path d="M 495 38 C 510 30 528 28 545 32 C 562 36 578 44 592 54
+               C 608 62 622 74 635 86 C 648 98 658 112 665 128
+               C 672 142 675 158 675 174 C 678 188 676 204 672 218
+               C 668 230 662 242 655 252 C 648 262 638 270 628 276
+               C 618 282 606 285 595 285 C 582 285 568 280 556 274
+               C 544 268 532 258 522 248 C 512 238 504 225 498 212
+               C 492 198 488 183 487 168 C 486 153 488 137 492 123
+               C 496 109 502 96 508 84 C 514 72 518 60 514 50 C 508 42 500 38 495 38 Z"
+            fill="url(#asiaGrad)" stroke="#806040" stroke-width=".8" opacity=".9"/>
+      <!-- India -->
+      <path d="M 596 175 C 605 175 614 180 619 190 C 625 200 626 215 622 228 C 618 241 610 252 601 258 C 592 264 582 264 575 258 C 567 252 562 240 562 228 C 562 215 568 202 576 192 C 584 182 592 175 596 175 Z"
+            fill="url(#asiaGrad)" stroke="#806040" stroke-width=".7" opacity=".9"/>
+      <!-- Japan -->
+      <path d="M 765 90 C 770 86 776 87 780 92 C 784 97 783 106 778 110 C 773 114 767 113 764 108 C 760 103 760 95 765 90 Z"
+            fill="url(#asiaGrad)" stroke="#806040" stroke-width=".6" opacity=".9"/>
+      <!-- Southeast Asia -->
+      <path d="M 672 218 C 685 210 700 208 712 215 C 724 222 730 235 728 248 C 726 260 718 270 708 275 C 698 280 686 278 678 270 C 670 262 668 248 672 218 Z"
+            fill="url(#asiaGrad)" stroke="#806040" stroke-width=".7" opacity=".9"/>
+      <!-- Arabian peninsula -->
+      <path d="M 545 170 C 552 165 560 165 566 172 C 572 180 572 192 566 200 C 560 208 551 210 544 205 C 537 200 535 188 538 178 C 540 172 542 170 545 170 Z"
+            fill="url(#asiaGrad)" stroke="#806040" stroke-width=".6" opacity=".9"/>
+      <!-- Kamchatka/Siberia extension -->
+      <path d="M 728 28 C 740 22 754 22 764 30 C 774 38 778 52 774 64 C 770 74 760 80 750 78 C 740 76 732 68 730 56 C 728 46 726 34 728 28 Z"
+            fill="url(#asiaGrad)" stroke="#806040" stroke-width=".6" opacity=".9"/>
+
+      <!-- AUSTRALIA -->
+      <path d="M 748 305 C 762 298 778 298 790 306 C 802 314 808 328 807 342
+               C 806 356 798 368 787 374 C 776 380 762 379 752 372
+               C 742 364 736 352 736 338 C 736 324 740 312 748 305 Z"
+            fill="url(#ausGrad)" stroke="#907050" stroke-width=".8" opacity=".9"/>
+      <!-- New Zealand -->
+      <path d="M 842 340 C 846 335 852 335 856 340 C 860 346 860 355 856 362 C 852 369 846 372 842 368 C 838 364 836 355 838 346 C 839 342 840 340 842 340 Z"
+            fill="url(#ausGrad)" stroke="#907050" stroke-width=".5" opacity=".9"/>
+
+      <!-- ANTARCTICA hint -->
+      <path d="M 180 485 C 220 482 280 480 350 482 C 420 484 480 484 540 482 C 600 480 660 482 720 484 C 760 485 800 486 830 485"
+            fill="none" stroke="#c8e8f8" stroke-width="4" stroke-linecap="round" opacity=".3"/>
+
+      <!-- ROUTE LAYER (drawn dynamically) -->
+      <g id="route-layer"></g>
+
+      <!-- CITY DOTS (static) -->
+      <g id="city-layer"></g>
+    </svg>
+    <!-- Dynamic labels -->
+    <div id="city-labels"></div>
+    <!-- Vehicle -->
+    <div class="vehicle-icon" id="vehicle" style="display:none"></div>
+  </div>
+
+  <div class="metrics-panel">
+    <div class="metric">
+      <div class="metric-val" id="m-time" style="color:var(--accent)">0h 0m</div>
+      <div class="metric-lbl">⏱ Elapsed Time</div>
+    </div>
+    <div class="metric">
+      <div class="metric-val" id="m-cost" style="color:var(--gold)">$0</div>
+      <div class="metric-lbl">💰 Cost</div>
+    </div>
+    <div class="metric">
+      <div class="metric-val" id="m-dist" style="color:var(--teal)">0 mi</div>
+      <div class="metric-lbl">🗺 Distance</div>
+    </div>
+    <div class="metric">
+      <div class="metric-val" id="m-carbon" style="color:var(--green)">0 kg</div>
+      <div class="metric-lbl">🌱 CO₂</div>
+    </div>
+  </div>
+  <div class="leg-info"><div class="leg-text" id="leg-text"></div></div>
+</div>
+
+<!-- SCORE SCREEN -->
+<div id="score-screen" class="screen">
+  <div class="story-emoji" id="score-emoji"></div>
+  <h2 style="font-size:1.4rem" id="score-challenge-name"></h2>
+  <div class="score-big" id="score-total"></div>
+  <div class="score-grade" id="score-grade"></div>
+  <div class="score-breakdown" id="score-breakdown"></div>
+  <div style="color:var(--muted);font-size:.85rem;margin-top:8px" id="score-note"></div>
+  <div class="score-actions">
+    <button class="btn btn-secondary" onclick="showChallengeSelect()">← All Challenges</button>
+    <button class="btn btn-primary" onclick="retryChallenge()">↺ Try Again</button>
+  </div>
+</div>
+
+<div class="nav-back" id="nav-back" style="display:none" onclick="goBack()">← Back</div>
+
+<script>
+// ─────────────────────────────────────────────
+// WORLD COORDINATES → SVG (1000×500 Mercator-ish)
+// lon: -180..180 → x: 0..1000   lat: 90..-90 → y: 0..500
+function project(lat, lon) {
+  const x = (lon + 180) / 360 * 1000;
+  const y = (90 - lat) / 180 * 500;
+  return { x, y };
+}
+
+// ─────────────────────────────────────────────
+// CITIES
+const CITIES = {
+  london:     { name:'London',     lat:51.5, lon:-0.1 },
+  paris:      { name:'Paris',      lat:48.9, lon:2.3 },
+  istanbul:   { name:'Istanbul',   lat:41.0, lon:28.9 },
+  cairo:      { name:'Cairo',      lat:30.0, lon:31.2 },
+  nairobi:    { name:'Nairobi',    lat:-1.3, lon:36.8 },
+  dubai:      { name:'Dubai',      lat:25.2, lon:55.3 },
+  mumbai:     { name:'Mumbai',     lat:19.1, lon:72.9 },
+  delhi:      { name:'Delhi',      lat:28.6, lon:77.2 },
+  kolkata:    { name:'Kolkata',    lat:22.6, lon:88.4 },
+  bangkok:    { name:'Bangkok',    lat:13.8, lon:100.5 },
+  beijing:    { name:'Beijing',    lat:39.9, lon:116.4 },
+  shanghai:   { name:'Shanghai',   lat:31.2, lon:121.5 },
+  tokyo:      { name:'Tokyo',      lat:35.7, lon:139.7 },
+  sydney:     { name:'Sydney',     lat:-33.9, lon:151.2 },
+  singapore:  { name:'Singapore',  lat:1.4, lon:103.8 },
+  moscow:     { name:'Moscow',     lat:55.8, lon:37.6 },
+  tehran:     { name:'Tehran',     lat:35.7, lon:51.4 },
+  tashkent:   { name:'Tashkent',   lat:41.3, lon:69.3 },
+  almaty:     { name:'Almaty',     lat:43.2, lon:76.9 },
+  urumqi:     { name:'Urumqi',     lat:43.8, lon:87.6 },
+  nyc:        { name:'New York',   lat:40.7, lon:-74.0 },
+  la:         { name:'Los Angeles',lat:34.1, lon:-118.2},
+  chicago:    { name:'Chicago',    lat:41.9, lon:-87.6 },
+  miami:      { name:'Miami',      lat:25.8, lon:-80.2 },
+  saopaulo:   { name:'São Paulo',  lat:-23.5, lon:-46.6},
+  buenosaires:{name:'Buenos Aires',lat:-34.6, lon:-58.4},
+  bogota:     { name:'Bogotá',     lat:4.7, lon:-74.1 },
+  lisbon:     { name:'Lisbon',     lat:38.7, lon:-9.1 },
+  madrid:     { name:'Madrid',     lat:40.4, lon:-3.7 },
+  rome:       { name:'Rome',       lat:41.9, lon:12.5 },
+  amsterdam:  { name:'Amsterdam',  lat:52.4, lon:4.9 },
+  athens:     { name:'Athens',     lat:37.9, lon:23.7 },
+  addisababa: { name:'Addis Ababa',lat:9.0, lon:38.7 },
+  capetown:   { name:'Cape Town',  lat:-33.9, lon:18.4},
+  lagos:      { name:'Lagos',      lat:6.5, lon:3.4 },
+  casablanca: { name:'Casablanca', lat:33.6, lon:-7.6 },
+  reykjavik:  { name:'Reykjavik',  lat:64.1, lon:-21.9},
+  oslo:       { name:'Oslo',       lat:59.9, lon:10.7 },
+  helsinki:   { name:'Helsinki',   lat:60.2, lon:24.9 },
+  anchorage:  { name:'Anchorage',  lat:61.2, lon:-149.9},
+  vancouver:  { name:'Vancouver',  lat:49.3, lon:-123.1},
+  toronto:    { name:'Toronto',    lat:43.7, lon:-79.4},
+  frankfurt:  { name:'Frankfurt',  lat:50.1, lon:8.7 },
+  warsaw:     { name:'Warsaw',     lat:52.2, lon:21.0 },
+  riyadh:     { name:'Riyadh',     lat:24.7, lon:46.7 },
+  auckland:   { name:'Auckland',   lat:-36.9, lon:174.8},
+  perth:      { name:'Perth',      lat:-31.9, lon:115.9},
+  darwin:     { name:'Darwin',     lat:-12.5, lon:130.8},
+  mexicocity: { name:'Mexico City',lat:19.4, lon:-99.1},
+  lima:       { name:'Lima',       lat:-12.0, lon:-77.0},
+  santiago:   { name:'Santiago',   lat:-33.5, lon:-70.7},
+};
+
+// ─────────────────────────────────────────────
+// CHALLENGES
+const CHALLENGES = [
+  {
+    id: 'silk-road',
+    emoji: '🏺',
+    title: 'The Silk Road Express',
+    subtitle: 'Istanbul → Beijing',
+    story: 'A consortium of historians wants an ancient manuscript delivered across the heart of Asia — and they insist on ground transportation only. No flights. Feel the ancient routes beneath your wheels.',
+    from: 'istanbul', to: 'beijing',
+    modifier: 'No flights',
+    weights: { time: 0.4, cost: 0.3, dist: 0.1, carbon: 0.2 },
+    badges: ['badge-time','badge-cost'],
+    routes: [
+      {
+        name: 'Trans-Siberian Classic',
+        legs: [
+          { from:'istanbul', to:'moscow', mode:'train', hours:36, cost:280, miles:1100, carbon:55 },
+          { from:'moscow', to:'beijing', mode:'train', hours:144, cost:380, miles:4700, carbon:188 }
+        ]
+      },
+      {
+        name: 'Southern Silk Road',
+        legs: [
+          { from:'istanbul', to:'tehran', mode:'bus', hours:24, cost:120, miles:1200, carbon:72 },
+          { from:'tehran', to:'tashkent', mode:'bus', hours:30, cost:140, miles:1100, carbon:66 },
+          { from:'tashkent', to:'almaty', mode:'train', hours:10, cost:60, miles:680, carbon:27 },
+          { from:'almaty', to:'beijing', mode:'train', hours:32, cost:160, miles:2100, carbon:84 }
+        ]
+      },
+      {
+        name: 'The Northern Express',
+        legs: [
+          { from:'istanbul', to:'warsaw', mode:'train', hours:28, cost:220, miles:1050, carbon:42 },
+          { from:'warsaw', to:'moscow', mode:'train', hours:20, cost:140, miles:780, carbon:31 },
+          { from:'moscow', to:'urumqi', mode:'train', hours:100, cost:320, miles:4200, carbon:168 },
+          { from:'urumqi', to:'beijing', mode:'train', hours:24, cost:80, miles:1900, carbon:76 }
+        ]
+      },
+      {
+        name: 'Budget Overland',
+        legs: [
+          { from:'istanbul', to:'tehran', mode:'bus', hours:24, cost:120, miles:1200, carbon:72 },
+          { from:'tehran', to:'delhi', mode:'bus', hours:42, cost:180, miles:1800, carbon:108 },
+          { from:'delhi', to:'kolkata', mode:'train', hours:18, cost:40, miles:900, carbon:36 },
+          { from:'kolkata', to:'beijing', mode:'bus', hours:72, cost:200, miles:2400, carbon:144 }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'operation-lifeline',
+    emoji: '🏥',
+    title: 'Operation Lifeline',
+    subtitle: 'London → Nairobi',
+    story: 'A remote clinic in Kenya is running critically low on medical supplies. Your total budget is $2,000. Get there efficiently — time matters, but so does money.',
+    from: 'london', to: 'nairobi',
+    modifier: 'Budget: $2,000',
+    weights: { time: 0.5, cost: 0.4, dist: 0.05, carbon: 0.05 },
+    badges: ['badge-cost','badge-time'],
+    routes: [
+      {
+        name: 'Direct Flight',
+        legs: [
+          { from:'london', to:'nairobi', mode:'flight', hours:9, cost:1400, miles:4240, carbon:820 }
+        ]
+      },
+      {
+        name: 'Budget Connection',
+        legs: [
+          { from:'london', to:'dubai', mode:'flight', hours:7, cost:580, miles:3415, carbon:660 },
+          { from:'dubai', to:'nairobi', mode:'flight', hours:4.5, cost:420, miles:2178, carbon:420 }
+        ]
+      },
+      {
+        name: 'Casablanca Hop',
+        legs: [
+          { from:'london', to:'casablanca', mode:'flight', hours:3, cost:220, miles:1300, carbon:250 },
+          { from:'casablanca', to:'addisababa', mode:'flight', hours:7, cost:620, miles:3500, carbon:680 },
+          { from:'addisababa', to:'nairobi', mode:'flight', hours:1.5, cost:180, miles:740, carbon:145 }
+        ]
+      },
+      {
+        name: 'Cairo Overland',
+        legs: [
+          { from:'london', to:'paris', mode:'train', hours:2.5, cost:120, miles:285, carbon:5 },
+          { from:'paris', to:'rome', mode:'train', hours:11, cost:140, miles:890, carbon:18 },
+          { from:'rome', to:'cairo', mode:'flight', hours:3, cost:280, miles:1330, carbon:260 },
+          { from:'cairo', to:'addisababa', mode:'flight', hours:4, cost:360, miles:1940, carbon:380 },
+          { from:'addisababa', to:'nairobi', mode:'flight', hours:1.5, cost:180, miles:740, carbon:145 }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'the-artifact',
+    emoji: '🏺',
+    title: 'The Artifact',
+    subtitle: 'Cairo → São Paulo',
+    story: 'A priceless Pharaonic artifact must reach a museum in Brazil for a major exhibition. The client wants balance — reasonable time, reasonable cost. No extreme choices.',
+    from: 'cairo', to: 'saopaulo',
+    modifier: 'Balanced',
+    weights: { time: 0.35, cost: 0.35, dist: 0.15, carbon: 0.15 },
+    badges: ['badge-time','badge-cost','badge-carbon'],
+    routes: [
+      {
+        name: 'Direct Atlantic',
+        legs: [
+          { from:'cairo', to:'saopaulo', mode:'flight', hours:14, cost:1600, miles:6170, carbon:1480 }
+        ]
+      },
+      {
+        name: 'European Layover',
+        legs: [
+          { from:'cairo', to:'lisbon', mode:'flight', hours:5, cost:480, miles:2080, carbon:404 },
+          { from:'lisbon', to:'saopaulo', mode:'flight', hours:10, cost:720, miles:5380, carbon:1046 }
+        ]
+      },
+      {
+        name: 'Ship & Fly',
+        legs: [
+          { from:'cairo', to:'lagos', mode:'flight', hours:6, cost:520, miles:2920, carbon:566 },
+          { from:'lagos', to:'saopaulo', mode:'ship', hours:168, cost:380, miles:3180, carbon:158 }
+        ]
+      },
+      {
+        name: 'The Grand Tour',
+        legs: [
+          { from:'cairo', to:'madrid', mode:'flight', hours:4, cost:360, miles:1936, carbon:376 },
+          { from:'madrid', to:'lisbon', mode:'train', hours:2.5, cost:60, miles:316, carbon:6 },
+          { from:'lisbon', to:'bogota', mode:'flight', hours:9.5, cost:680, miles:4875, carbon:948 },
+          { from:'bogota', to:'saopaulo', mode:'flight', hours:6.5, cost:380, miles:2620, carbon:508 }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'speed-demon',
+    emoji: '⚡',
+    title: 'Speed Demon',
+    subtitle: 'Tokyo → New York',
+    story: 'The CEO needs to be in New York for an emergency board meeting. Money is no object. Get there as fast as humanly possible. Every minute counts.',
+    from: 'tokyo', to: 'nyc',
+    modifier: 'Time Priority',
+    weights: { time: 0.8, cost: 0.05, dist: 0.1, carbon: 0.05 },
+    badges: ['badge-time'],
+    routes: [
+      {
+        name: 'Non-Stop Polar',
+        legs: [
+          { from:'tokyo', to:'nyc', mode:'flight', hours:14, cost:4200, miles:6760, carbon:3100 }
+        ]
+      },
+      {
+        name: 'West Coast Sprint',
+        legs: [
+          { from:'tokyo', to:'la', mode:'flight', hours:11, cost:2800, miles:5470, carbon:2520 },
+          { from:'la', to:'nyc', mode:'flight', hours:5.5, cost:400, miles:2446, carbon:470 }
+        ]
+      },
+      {
+        name: 'Anchorage Refuel',
+        legs: [
+          { from:'tokyo', to:'anchorage', mode:'flight', hours:8, cost:1900, miles:3460, carbon:1600 },
+          { from:'anchorage', to:'chicago', mode:'flight', hours:5, cost:700, miles:2840, carbon:550 },
+          { from:'chicago', to:'nyc', mode:'flight', hours:2.5, cost:320, miles:790, carbon:152 }
+        ]
+      },
+      {
+        name: 'Budget Eastbound',
+        legs: [
+          { from:'tokyo', to:'shanghai', mode:'flight', hours:2, cost:380, miles:1100, carbon:212 },
+          { from:'shanghai', to:'amsterdam', mode:'flight', hours:11, cost:1100, miles:5760, carbon:2640 },
+          { from:'amsterdam', to:'nyc', mode:'flight', hours:8, cost:900, miles:3650, carbon:1680 }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'scenic-route',
+    emoji: '🌿',
+    title: 'The Scenic Route',
+    subtitle: 'Sydney → Reykjavik',
+    story: 'An eco-conscious travel blogger wants to reach Iceland from Australia, documenting the journey. Low carbon footprint matters most — the journey IS the story.',
+    from: 'sydney', to: 'reykjavik',
+    modifier: 'Carbon Priority',
+    weights: { time: 0.1, cost: 0.2, dist: 0.1, carbon: 0.6 },
+    badges: ['badge-carbon','badge-dist'],
+    routes: [
+      {
+        name: 'Green Hybrid',
+        legs: [
+          { from:'sydney', to:'singapore', mode:'flight', hours:8, cost:720, miles:3910, carbon:756 },
+          { from:'singapore', to:'delhi', mode:'flight', hours:6, cost:520, miles:2640, carbon:510 },
+          { from:'delhi', to:'moscow', mode:'train', hours:72, cost:280, miles:2900, carbon:116 },
+          { from:'moscow', to:'oslo', mode:'train', hours:36, cost:180, miles:1400, carbon:56 },
+          { from:'oslo', to:'reykjavik', mode:'flight', hours:3, cost:280, miles:1490, carbon:286 }
+        ]
+      },
+      {
+        name: 'Fast & Dirty',
+        legs: [
+          { from:'sydney', to:'dubai', mode:'flight', hours:14, cost:1200, miles:7490, carbon:3420 },
+          { from:'dubai', to:'london', mode:'flight', hours:7, cost:800, miles:3415, carbon:1565 },
+          { from:'london', to:'reykjavik', mode:'flight', hours:3, cost:300, miles:1170, carbon:226 }
+        ]
+      },
+      {
+        name: 'Pacific Train-Ship',
+        legs: [
+          { from:'sydney', to:'tokyo', mode:'flight', hours:11, cost:980, miles:4870, carbon:2235 },
+          { from:'tokyo', to:'vancouver', mode:'ship', hours:240, cost:600, miles:4700, carbon:232 },
+          { from:'vancouver', to:'nyc', mode:'train', hours:68, cost:320, miles:2900, carbon:116 },
+          { from:'nyc', to:'reykjavik', mode:'flight', hours:6, cost:480, miles:2622, carbon:1203 }
+        ]
+      },
+      {
+        name: 'Around-the-World Rail',
+        legs: [
+          { from:'sydney', to:'perth', mode:'train', hours:42, cost:180, miles:2700, carbon:108 },
+          { from:'perth', to:'dubai', mode:'flight', hours:11, cost:680, miles:5030, carbon:2310 },
+          { from:'dubai', to:'istanbul', mode:'flight', hours:4, cost:350, miles:1820, carbon:352 },
+          { from:'istanbul', to:'amsterdam', mode:'train', hours:32, cost:200, miles:1700, carbon:68 },
+          { from:'amsterdam', to:'reykjavik', mode:'flight', hours:3, cost:260, miles:1580, carbon:304 }
+        ]
+      }
+    ]
+  }
+];
+
+// ─────────────────────────────────────────────
+// TRANSPORT CONFIG
+const TRANSPORT = {
+  flight: { icon:'✈️', color:'#0fbcf9', dash:'8,6', label:'Flight' },
+  train:  { icon:'🚂', color:'#0be881', dash:'none', label:'Train' },
+  bus:    { icon:'🚌', color:'#f5a623', dash:'4,4', label:'Bus' },
+  car:    { icon:'🚗', color:'#f5a623', dash:'2,4', label:'Car' },
+  ship:   { icon:'🚢', color:'#9b59b6', dash:'10,4', label:'Ship' }
+};
+
+// ─────────────────────────────────────────────
+// STATE
+let currentChallenge = null;
+let selectedRoute = null;
+let animFrame = null;
+let prevScreen = null;
+
+// ─────────────────────────────────────────────
+// SCREEN MANAGEMENT
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  const noBack = ['title-screen','challenge-screen'];
+  document.getElementById('nav-back').style.display = noBack.includes(id) ? 'none' : 'block';
+}
+
+function goBack() {
+  if (animFrame) { cancelAnimationFrame(animFrame); animFrame = null; }
+  const cur = document.querySelector('.screen.active')?.id;
+  const map = {
+    'story-screen': 'challenge-screen',
+    'route-screen': 'story-screen',
+    'game-screen':  'challenge-screen',
+    'score-screen': 'challenge-screen'
+  };
+  showScreen(map[cur] || 'challenge-screen');
+}
+
+// ─────────────────────────────────────────────
+// CHALLENGE SELECT
+function showChallengeSelect() {
+  const grid = document.getElementById('challenge-grid');
+  grid.innerHTML = '';
+  CHALLENGES.forEach(ch => {
+    const card = document.createElement('div');
+    card.className = 'challenge-card';
+    card.innerHTML = `
+      <div class="ch-emoji">${ch.emoji}</div>
+      <div class="ch-title">${ch.title}</div>
+      <div class="ch-route">📍 ${ch.subtitle}</div>
+      <div class="ch-desc">${ch.story.slice(0,90)}…</div>
+      <div class="ch-badges">${ch.badges.map(b=>`<span class="badge ${b}">${b.replace('badge-','').toUpperCase()}</span>`).join('')}<span class="badge" style="background:rgba(255,255,255,.08);color:var(--muted)">${ch.modifier}</span></div>
+    `;
+    card.onclick = () => { currentChallenge = ch; selectedRoute = null; showStory(); };
+    grid.appendChild(card);
+  });
+  showScreen('challenge-screen');
+}
+
+// ─────────────────────────────────────────────
+// STORY
+function showStory() {
+  const ch = currentChallenge;
+  document.getElementById('story-emoji').textContent = ch.emoji;
+  document.getElementById('story-title').textContent = ch.title;
+  document.getElementById('story-text').textContent = ch.story;
+  document.getElementById('story-route').textContent = `📍 ${ch.subtitle}`;
+  const wl = document.getElementById('story-weights');
+  const wmap = { time:'⏱ Time', cost:'💰 Cost', dist:'🗺 Distance', carbon:'🌱 Carbon' };
+  const colors = { time:'var(--accent)', cost:'var(--gold)', dist:'var(--teal)', carbon:'var(--green)' };
+  wl.innerHTML = Object.entries(ch.weights).sort((a,b)=>b[1]-a[1]).map(([k,v])=>
+    `<span class="weight-pill" style="background:${colors[k]}22;color:${colors[k]}">${wmap[k]}: ${Math.round(v*100)}%</span>`
+  ).join('');
+  showScreen('story-screen');
+}
+
+// ─────────────────────────────────────────────
+// ROUTE SELECT
+function showRouteSelect() {
+  const ch = currentChallenge;
+  document.getElementById('route-title').textContent = ch.title;
+  const container = document.getElementById('route-cards');
+  container.innerHTML = '';
+
+  ch.routes.forEach((route, i) => {
+    const totals = routeTotals(route);
+    const card = document.createElement('div');
+    card.className = 'route-card';
+    card.dataset.idx = i;
+    card.innerHTML = `
+      <div class="rc-name">Route ${i+1}: ${route.name}</div>
+      <div class="rc-legs">
+        ${route.legs.map(l=>`
+          <div class="rc-leg">
+            <span>${TRANSPORT[l.mode].icon}</span>
+            <span>${CITIES[l.from].name} → ${CITIES[l.to].name}</span>
+          </div>`).join('')}
+      </div>
+      <div class="rc-stats">
+        <div class="rc-stat"><div class="rc-stat-val rc-time">${formatHours(totals.hours)}</div><div class="rc-stat-lbl">Time</div></div>
+        <div class="rc-stat"><div class="rc-stat-val rc-cost">$${totals.cost.toLocaleString()}</div><div class="rc-stat-lbl">Cost</div></div>
+        <div class="rc-stat"><div class="rc-stat-val" style="color:var(--teal)">${Math.round(totals.miles).toLocaleString()}</div><div class="rc-stat-lbl">Miles</div></div>
+        <div class="rc-stat"><div class="rc-stat-val" style="color:var(--green)">${totals.carbon}kg</div><div class="rc-stat-lbl">CO₂</div></div>
+      </div>
+    `;
+    card.onclick = () => {
+      document.querySelectorAll('.route-card').forEach(c=>c.classList.remove('selected'));
+      card.classList.add('selected');
+      selectedRoute = i;
+      document.getElementById('go-btn').disabled = false;
+    };
+    container.appendChild(card);
+  });
+  showScreen('route-screen');
+}
+
+function routeTotals(route) {
+  return route.legs.reduce((acc,l)=>({
+    hours: acc.hours+l.hours, cost: acc.cost+l.cost,
+    miles: acc.miles+l.miles, carbon: acc.carbon+l.carbon
+  }), {hours:0,cost:0,miles:0,carbon:0});
+}
+
+function formatHours(h) {
+  const days = Math.floor(h/24);
+  const hrs = Math.round(h%24);
+  if (days>0) return `${days}d ${hrs}h`;
+  return `${hrs}h`;
+}
+
+// ─────────────────────────────────────────────
+// TRIP ANIMATION
+const ANIM_DURATION = 25000; // 25s
+
+function startTrip() {
+  if (selectedRoute === null) return;
+  const ch = currentChallenge;
+  const route = ch.routes[selectedRoute];
+  document.getElementById('game-challenge-title').textContent = ch.title;
+
+  initMap(route);
+  showScreen('game-screen');
+  document.getElementById('nav-back').style.display = 'none';
+  animateTrip(route);
+}
+
+function initMap(route) {
+  const svg = document.getElementById('world-map');
+  const routeLayer = document.getElementById('route-layer');
+  const cityLayer = document.getElementById('city-layer');
+  routeLayer.innerHTML = '';
+  cityLayer.innerHTML = '';
+  document.getElementById('city-labels').innerHTML = '';
+
+  // Draw all route paths first (dimmed)
+  route.legs.forEach((leg,i) => {
+    const p1 = project(CITIES[leg.from].lat, CITIES[leg.from].lon);
+    const p2 = project(CITIES[leg.to].lat, CITIES[leg.to].lon);
+    const t = TRANSPORT[leg.mode];
+    const ctrl = controlPoint(p1, p2, leg.mode);
+
+    // Shadow path
+    const pathBg = document.createElementNS('http://www.w3.org/2000/svg','path');
+    pathBg.setAttribute('d', `M${p1.x},${p1.y} Q${ctrl.x},${ctrl.y} ${p2.x},${p2.y}`);
+    pathBg.setAttribute('fill','none');
+    pathBg.setAttribute('stroke','rgba(255,255,255,.08)');
+    pathBg.setAttribute('stroke-width','3');
+    pathBg.setAttribute('stroke-linecap','round');
+    routeLayer.appendChild(pathBg);
+
+    // Active animated path (drawn progressively)
+    const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d', `M${p1.x},${p1.y} Q${ctrl.x},${ctrl.y} ${p2.x},${p2.y}`);
+    path.setAttribute('fill','none');
+    path.setAttribute('stroke', t.color);
+    path.setAttribute('stroke-width','2.5');
+    path.setAttribute('stroke-linecap','round');
+    if (t.dash !== 'none') path.setAttribute('stroke-dasharray', t.dash);
+    path.setAttribute('filter','url(#glow)');
+    path.style.opacity = '0';
+    path.id = `leg-path-${i}`;
+    routeLayer.appendChild(path);
+  });
+
+  // Draw city dots
+  const allCities = new Set();
+  route.legs.forEach(l => { allCities.add(l.from); allCities.add(l.to); });
+  allCities.forEach(cid => {
+    const c = CITIES[cid];
+    const p = project(c.lat, c.lon);
+    const dot = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    dot.setAttribute('cx', p.x);
+    dot.setAttribute('cy', p.y);
+    dot.setAttribute('r', '4');
+    dot.setAttribute('fill','#fff');
+    dot.setAttribute('stroke','var(--teal)');
+    dot.setAttribute('stroke-width','1.5');
+    dot.setAttribute('filter','url(#glow)');
+    dot.style.opacity = '0.4';
+    dot.id = `dot-${cid}`;
+    cityLayer.appendChild(dot);
+  });
+}
+
+function controlPoint(p1, p2, mode) {
+  const mx = (p1.x + p2.x) / 2;
+  const my = (p1.y + p2.y) / 2;
+  const dx = p2.x - p1.x;
+  const dy = p2.y - p1.y;
+  const dist = Math.sqrt(dx*dx+dy*dy);
+  let lift = mode === 'flight' ? -dist*0.25 : -dist*0.1;
+  // For long flights wrap-around, push up more
+  if (Math.abs(dx) > 400) lift = -dist * 0.3;
+  return { x: mx - dy*0.1, y: my + lift };
+}
+
+function quadPoint(p1, ctrl, p2, t) {
+  const x = (1-t)*(1-t)*p1.x + 2*(1-t)*t*ctrl.x + t*t*p2.x;
+  const y = (1-t)*(1-t)*p1.y + 2*(1-t)*t*ctrl.y + t*t*p2.y;
+  return {x,y};
+}
+
+function animateTrip(route) {
+  const totals = routeTotals(route);
+  const legWeights = route.legs.map(l => l.hours / totals.hours);
+  const legStarts = [];
+  let acc = 0;
+  legWeights.forEach(w => { legStarts.push(acc); acc += w; });
+
+  const vehicle = document.getElementById('vehicle');
+  vehicle.style.display = 'block';
+
+  const startTime = performance.now();
+  let currentLegIdx = -1;
+
+  function tick(now) {
+    const elapsed = now - startTime;
+    const globalT = Math.min(elapsed / ANIM_DURATION, 1);
+
+    // Find current leg
+    let legIdx = route.legs.length - 1;
+    for (let i = 0; i < route.legs.length - 1; i++) {
+      if (globalT < legStarts[i+1]) { legIdx = i; break; }
+    }
+
+    const legT = legIdx < route.legs.length - 1
+      ? (globalT - legStarts[legIdx]) / legWeights[legIdx]
+      : (globalT - legStarts[legIdx]) / legWeights[legIdx];
+    const clampedLegT = Math.min(legT, 1);
+
+    // New leg?
+    if (legIdx !== currentLegIdx) {
+      currentLegIdx = legIdx;
+      const leg = route.legs[legIdx];
+
+      // Reveal origin city
+      showCity(leg.from);
+      document.getElementById('leg-badge').textContent = `Leg ${legIdx+1}/${route.legs.length}`;
+      document.getElementById('leg-text').innerHTML =
+        `${TRANSPORT[leg.mode].icon} <strong>${TRANSPORT[leg.mode].label}</strong>: ${CITIES[leg.from].name} → ${CITIES[leg.to].name}`;
+
+      // Activate path
+      const path = document.getElementById(`leg-path-${legIdx}`);
+      if (path) path.style.opacity = '1';
+      vehicle.textContent = TRANSPORT[leg.mode].icon;
+    }
+
+    const leg = route.legs[legIdx];
+    const p1 = project(CITIES[leg.from].lat, CITIES[leg.from].lon);
+    const p2 = project(CITIES[leg.to].lat, CITIES[leg.to].lon);
+    const ctrl = controlPoint(p1, p2, leg.mode);
+    const pos = quadPoint(p1, ctrl, p2, clampedLegT);
+
+    // Convert SVG coords to container percent
+    const mapContainer = document.getElementById('map-container');
+    const rect = mapContainer.getBoundingClientRect();
+    const svgW = 1000, svgH = 500;
+    vehicle.style.left = (pos.x / svgW * 100) + '%';
+    vehicle.style.top  = (pos.y / svgH * 100) + '%';
+
+    // Update metrics
+    const elapsedHours = globalT * totals.hours;
+    const elapsedCost  = globalT * totals.cost;
+    const elapsedMiles = globalT * totals.miles;
+    const elapsedCarbon= globalT * totals.carbon;
+
+    document.getElementById('m-time').textContent = formatHours(elapsedHours);
+    document.getElementById('m-cost').textContent = '$' + Math.round(elapsedCost).toLocaleString();
+    document.getElementById('m-dist').textContent = Math.round(elapsedMiles).toLocaleString() + ' mi';
+    document.getElementById('m-carbon').textContent = Math.round(elapsedCarbon) + ' kg';
+
+    // Draw path progress for current leg
+    drawPathProgress(legIdx, clampedLegT, leg, p1, p2, ctrl);
+
+    if (globalT < 1) {
+      animFrame = requestAnimationFrame(tick);
+    } else {
+      // Show final city
+      showCity(route.legs[route.legs.length-1].to);
+      setTimeout(() => showScore(route, totals), 1200);
+    }
+  }
+
+  animFrame = requestAnimationFrame(tick);
+}
+
+function drawPathProgress(legIdx, t, leg, p1, p2, ctrl) {
+  const path = document.getElementById(`leg-path-${legIdx}`);
+  if (!path) return;
+  // Use stroke-dasharray trick for progress
+  const pathLen = path.getTotalLength ? path.getTotalLength() : 300;
+  const progress = t * pathLen;
+  path.setAttribute('stroke-dasharray', `${progress} ${pathLen}`);
+  path.style.opacity = '1';
+}
+
+function showCity(cityId) {
+  const dot = document.getElementById(`dot-${cityId}`);
+  if (dot) {
+    dot.style.opacity = '1';
+    dot.setAttribute('r','5');
+  }
+
+  const labelsDiv = document.getElementById('city-labels');
+  const existing = document.getElementById(`label-${cityId}`);
+  if (existing) { existing.classList.add('visible'); return; }
+
+  const c = CITIES[cityId];
+  const p = project(c.lat, c.lon);
+  const lbl = document.createElement('div');
+  lbl.className = 'city-label';
+  lbl.id = `label-${cityId}`;
+  lbl.textContent = c.name;
+  lbl.style.left = (p.x / 1000 * 100) + '%';
+  lbl.style.top  = (p.y / 500 * 100) + '%';
+  labelsDiv.appendChild(lbl);
+  requestAnimationFrame(() => lbl.classList.add('visible'));
+}
+
+// ─────────────────────────────────────────────
+// SCORING
+function showScore(route, totals) {
+  const ch = currentChallenge;
+  const w = ch.weights;
+
+  // Best possible for each axis (reference: best route in challenge)
+  const best = bestStats(ch);
+
+  // Score each axis 0-100
+  const timeScore   = scoreAxis(totals.hours, best.hours, 'min');
+  const costScore   = scoreAxis(totals.cost,  best.cost,  'min');
+  const distScore   = scoreAxis(totals.miles, best.miles, 'min');
+  const carbonScore = scoreAxis(totals.carbon,best.carbon,'min');
+
+  const total = Math.round(
+    timeScore   * w.time   * 100 +
+    costScore   * w.cost   * 100 +
+    distScore   * w.dist   * 100 +
+    carbonScore * w.carbon * 100
+  );
+
+  document.getElementById('score-emoji').textContent = ch.emoji;
+  document.getElementById('score-challenge-name').textContent = ch.title;
+  document.getElementById('score-total').textContent = total + ' / 100';
+
+  const grade = total >= 85 ? '🏆 Excellent!' : total >= 70 ? '⭐ Good Job' : total >= 55 ? '👍 Not Bad' : '😅 Keep Trying';
+  document.getElementById('score-grade').textContent = grade;
+
+  const colors = { time:'var(--accent)', cost:'var(--gold)', dist:'var(--teal)', carbon:'var(--green)' };
+  const labels = { time:'⏱ Time', cost:'💰 Cost', dist:'🗺 Distance', carbon:'🌱 Carbon' };
+  const values = { time:formatHours(totals.hours), cost:'$'+totals.cost.toLocaleString(), dist:Math.round(totals.miles).toLocaleString()+' mi', carbon:totals.carbon+'kg CO₂' };
+
+  const bd = document.getElementById('score-breakdown');
+  bd.innerHTML = Object.entries(w).sort((a,b)=>b[1]-a[1]).map(([k,wt])=>{
+    const s = k==='time'?timeScore:k==='cost'?costScore:k==='dist'?distScore:carbonScore;
+    return `
+      <div class="score-row">
+        <span style="min-width:90px;font-size:.85rem">${labels[k]}</span>
+        <div class="score-bar-wrap"><div class="score-bar" style="width:${s*100}%;background:${colors[k]}"></div></div>
+        <span style="min-width:60px;text-align:right;font-size:.82rem;color:${colors[k]}">${Math.round(s*100)}</span>
+        <span style="min-width:110px;text-align:right;font-size:.78rem;color:var(--muted)">${values[k]}</span>
+        <span style="margin-left:8px;font-size:.72rem;color:var(--muted)">×${wt}</span>
+      </div>`;
+  }).join('');
+
+  document.getElementById('score-note').textContent = `Route: "${route.name}" — ${route.legs.length} leg${route.legs.length>1?'s':''}`;
+  showScreen('score-screen');
+}
+
+function bestStats(ch) {
+  const all = ch.routes.map(routeTotals);
+  return {
+    hours:  Math.min(...all.map(r=>r.hours)),
+    cost:   Math.min(...all.map(r=>r.cost)),
+    miles:  Math.min(...all.map(r=>r.miles)),
+    carbon: Math.min(...all.map(r=>r.carbon))
+  };
+}
+
+function scoreAxis(val, best, dir) {
+  if (dir === 'min') {
+    // Score 1 if equal to best, 0 if 2x or worse
+    const ratio = best / val;
+    return Math.max(0, Math.min(1, ratio));
+  }
+  return 0;
+}
+
+function retryChallenge() {
+  selectedRoute = null;
+  showRouteSelect();
+}
+
+// ─────────────────────────────────────────────
+// RENDER STATIC CITY DOTS on title load
+function renderAllCities() {
+  const cityLayer = document.getElementById('city-layer');
+  const importantCities = ['london','paris','istanbul','cairo','nairobi','dubai','tokyo','beijing','nyc','sydney','saopaulo','moscow','mumbai','singapore','reykjavik','los_angeles'];
+  Object.entries(CITIES).forEach(([id, c]) => {
+    const p = project(c.lat, c.lon);
+    const dot = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    dot.setAttribute('cx', p.x);
+    dot.setAttribute('cy', p.y);
+    dot.setAttribute('r', '2.5');
+    dot.setAttribute('fill','rgba(255,255,255,.4)');
+    dot.setAttribute('class','city-dot');
+    cityLayer.appendChild(dot);
+  });
+}
+
+// ─────────────────────────────────────────────
+// INIT
+renderAllCities();
+showScreen('title-screen');
+</script>
+</body>
+</html>
